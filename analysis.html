@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hello Sheelamaggi - Data Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for 2D charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Three.js for 3D graphics -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls for 3D interaction - MUST be loaded after three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F9FAFB;
+        }
+        .bg-gradient-button {
+            background-image: linear-gradient(to right, #845eee, #c95ff2);
+        }
+        .sidebar-gradient {
+            background-image: linear-gradient(180deg, #6B46C1 0%, #3C366B 100%);
+        }
+        .tab-active {
+            border-bottom-width: 2px;
+            border-color: #8B5CF6;
+            color: #6D28D9;
+            font-weight: 600;
+        }
+        .custom-select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg fill="gray" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/><path d="M0 0h24v24H0z" fill="none"/></svg>');
+            background-repeat: no-repeat;
+            background-position-x: 98%;
+            background-position-y: 50%;
+        }
+        #three-d-container {
+            width: 100%;
+            height: 500px;
+            border-radius: 1rem;
+            overflow: hidden;
+            cursor: grab;
+        }
+        #three-d-container:active {
+            cursor: grabbing;
+        }
+        .animated-fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .three-d-btn-active {
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.5);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 sidebar-gradient text-white flex flex-col p-4 space-y-6 flex-shrink-0">
+            <div class="text-center py-4">
+                <h1 class="text-2xl font-bold">Hello Sheelamaggi</h1>
+            </div>
+
+            <div class="flex-shrink-0">
+                 <button class="w-full bg-gradient-button text-white font-bold py-2 px-4 rounded-lg shadow-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" /></svg>
+                    <span>Signed In</span>
+                </button>
+            </div>
+
+            <nav class="flex-grow overflow-y-auto">
+                <ul class="space-y-2">
+                    <li><a href="dashboard.html" class="flex items-center gap-3 text-white/70 hover:bg-white/10 px-4 py-2.5 rounded-lg font-semibold transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg><span>Upload Data</span></a></li>
+                    <li><a href="#" class="flex items-center gap-3 bg-white/20 px-4 py-2.5 rounded-lg font-semibold"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" /></svg><span>Data Analysis</span></a></li>
+                </ul>
+            </nav>
+            <div class="mt-auto">
+                 <a href="index.html" class="w-full bg-red-500/80 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-red-500 transition-colors flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd" /></svg>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-8 overflow-y-auto">
+             <header class="mb-6 flex justify-between items-center">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-800">Data Analysis Magic</h2>
+                    <p class="text-gray-500 mt-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline -mt-1" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" /></svg>File: <span class="font-semibold">dummy_data.xlsx</span> • 20 rows • 6 columns</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="save-analysis-btn" class="bg-green-100 text-green-700 font-semibold py-2 px-4 rounded-lg flex items-center gap-2 hover:bg-green-200 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6a1 1 0 10-2 0v5.586L7.707 10.293zM3 4a1 1 0 011-1h12a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4z" /></svg>Save Analysis</button>
+                    <div class="relative">
+                        <button id="export-btn" class="bg-blue-100 text-blue-700 font-semibold py-2 px-4 rounded-lg flex items-center gap-2 hover:bg-blue-200 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>Export <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg></button>
+                        <div id="export-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-10"><a href="#" id="export-png" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Export as PNG</a><a href="#" id="export-pdf" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Export as PDF</a></div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="border-b border-gray-200 mb-6">
+                <nav class="flex space-x-6" id="tabs">
+                    <button data-tab="preview" class="py-3 px-1 tab-active">Data Preview</button>
+                    <button data-tab="2d" class="py-3 px-1 text-gray-500 hover:text-gray-700">2D Charts</button>
+                    <button data-tab="3d" class="py-3 px-1 text-gray-500 hover:text-gray-700">3D Visualization</button>
+                    <button data-tab="ai" class="py-3 px-1 text-gray-500 hover:text-gray-700">AI Insights</button>
+                </nav>
+            </div>
+
+            <div id="preview-content" class="tab-content">
+                <div id="dataset-info-section" class="animated-fade-in bg-white p-6 rounded-2xl shadow-md border border-gray-200 mb-8"><h3 class="text-lg font-bold text-gray-700 mb-4">Dataset Information</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center"><div><p class="text-sm text-gray-500">Sheet Name</p><p class="text-xl font-semibold text-purple-700">Sheet1</p></div><div><p class="text-sm text-gray-500">Total Rows</p><p class="text-xl font-semibold text-purple-700">20</p></div><div><p class="text-sm text-gray-500">Total Columns</p><p class="text-xl font-semibold text-purple-700">6</p></div><div><p class="text-sm text-gray-500">Numeric Columns</p><p class="text-xl font-semibold text-purple-700">4</p></div></div></div>
+                <div id="data-preview-section" class="animated-fade-in bg-white p-6 rounded-2xl shadow-md border border-gray-200"><h3 class="text-lg font-bold text-gray-700 mb-4">Data Preview (First 10 Rows)</h3><div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-600"><thead class="text-xs text-gray-700 uppercase bg-gray-100"><tr><th scope="col" class="py-3 px-6">ID</th><th scope="col" class="py-3 px-6">Name</th><th scope="col" class="py-3 px-6">Age</th><th scope="col" class="py-3 px-6">Department</th><th scope="col" class="py-3 px-6">Salary</th><th scope="col" class="py-3 px-6">Joining Date</th></tr></thead><tbody><tr class="bg-white border-b"><td class="py-4 px-6">1</td><td class="py-4 px-6">Person_1</td><td class="py-4 px-6">34</td><td class="py-4 px-6">HR</td><td class="py-4 px-6">51557</td><td class="py-4 px-6">2020-01-01</td></tr><tr class="bg-gray-50 border-b"><td class="py-4 px-6">2</td><td class="py-4 px-6">Person_2</td><td class="py-4 px-6">40</td><td class="py-4 px-6">Sales</td><td class="py-4 px-6">50977</td><td class="py-4 px-6">2020-03-31</td></tr><tr class="bg-white border-b"><td class="py-4 px-6">3</td><td class="py-4 px-6">Person_3</td><td class="py-4 px-6">25</td><td class="py-4 px-6">Marketing</td><td class="py-4 px-6">85520</td><td class="py-4 px-6">2020-06-29</td></tr><tr class="bg-gray-50 border-b"><td class="py-4 px-6">4</td><td class="py-4 px-6">Person_4</td><td class="py-4 px-6">32</td><td class="py-4 px-6">Sales</td><td class="py-4 px-6">38260</td><td class="py-4 px-6">2020-09-27</td></tr><tr class="bg-white border-b"><td class="py-4 px-6">5</td><td class="py-4 px-6">Person_5</td><td class="py-4 px-6">23</td><td class="py-4 px-6">Marketing</td><td class="py-4 px-6">30701</td><td class="py-4 px-6">2020-12-26</td></tr><tr class="bg-gray-50 border-b"><td class="py-4 px-6">6</td><td class="py-4 px-6">Person_6</td><td class="py-4 px-6">26</td><td class="py-4 px-6">Finance</td><td class="py-4 px-6">69107</td><td class="py-4 px-6">2021-03-26</td></tr><tr class="bg-white border-b"><td class="py-4 px-6">7</td><td class="py-4 px-6">Person_7</td><td class="py-4 px-6">50</td><td class="py-4 px-6">IT</td><td class="py-4 px-6">36380</td><td class="py-4 px-6">2021-06-24</td></tr><tr class="bg-gray-50 border-b"><td class="py-4 px-6">8</td><td class="py-4 px-6">Person_8</td><td class="py-4 px-6">26</td><td class="py-4 px-6">Marketing</td><td class="py-4 px-6">80257</td><td class="py-4 px-6">2021-09-22</td></tr><tr class="bg-white border-b"><td class="py-4 px-6">9</td><td class="py-4 px-6">Person_9</td><td class="py-4 px-6">32</td><td class="py-4 px-6">Marketing</td><td class="py-4 px-6">64696</td><td class="py-4 px-6">2021-12-21</td></tr><tr class="bg-gray-50"><td class="py-4 px-6">10</td><td class="py-4 px-6">Person_10</td><td class="py-4 px-6">21</td><td class="py-4 px-6">HR</td><td class="py-4 px-6">64192</td><td class="py-4 px-6">2022-03-21</td></tr></tbody></table></div></div>
+            </div>
+
+            <div id="2d-content" class="tab-content hidden animated-fade-in"><div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200 mb-6"><h3 class="text-lg font-bold text-gray-700 mb-4">Chart Configuration</h3><div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end"><div><label for="x-axis" class="block text-sm font-medium text-gray-700">X Axis</label><select id="x-axis" class="custom-select mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm rounded-md"></select></div><div><label for="y-axis" class="block text-sm font-medium text-gray-700">Y Axis</label><select id="y-axis" class="custom-select mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm rounded-md"></select></div><div><label for="chart-type" class="block text-sm font-medium text-gray-700">Chart Type</label><select id="chart-type" class="custom-select mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm rounded-md"><option value="bar">Bar Chart</option><option value="line">Line Chart</option><option value="area">Area Chart</option><option value="scatter">Scatter Plot</option><option value="pie">Pie Chart</option></select></div><button id="generate-report-btn" class="w-full bg-gray-800 text-white font-bold py-2.5 px-4 rounded-lg shadow-md hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M5 4a1 1 0 00-2 0v7.268a2 2 0 000 3.464V16a1 1 0 102 0v-1.268a2 2 0 000-3.464V4zM11 4a1 1 0 10-2 0v1.268a2 2 0 000 3.464V16a1 1 0 102 0V8.732a2 2 0 000-3.464V4zM16 3a1 1 0 011 1v7.268a2 2 0 010 3.464V16a1 1 0 11-2 0v-1.268a2 2 0 010-3.464V4a1 1 0 011-1z" /></svg>Generate Report</button></div></div><div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200"><h3 class="text-lg font-bold text-gray-700 mb-4">Interactive Chart</h3><canvas id="myChart"></canvas></div></div>
+
+            <div id="3d-content" class="tab-content hidden animated-fade-in space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                     <h3 class="text-lg font-bold text-gray-700 mb-4">3D Visualization</h3>
+                     <div class="flex items-center gap-4 mb-4">
+                         <button id="3d-bar-btn" class="bg-purple-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-purple-700 transition-colors flex items-center justify-center gap-2 three-d-btn-active"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" /></svg>3D Bar Chart</button>
+                         <button id="3d-scatter-btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 100-2 1 1 0 000 2zm7-1a1 1 0 11-2 0 1 1 0 012 0zm-7 5a1 1 0 100-2 1 1 0 000 2zm7-1a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd" /></svg>3D Scatter Plot</button>
+                     </div>
+                     <div id="three-d-container" class="bg-gray-100 border border-gray-300"></div>
+                     <div class="mt-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-lg"><p class="font-bold">Instructions</p><ul class="list-disc list-inside mt-2 text-sm"><li>Use your mouse to rotate, zoom, and pan the 3D visualization.</li><li>Move your mouse over the chart to toggle between Bar and Scatter plots.</li><li>Colors represent data values from low (red) to high (green).</li></ul></div>
+                </div>
+            </div>
+
+            <div id="ai-content" class="tab-content hidden animated-fade-in space-y-6">
+                 <div class="bg-blue-50 border-l-4 border-blue-500 text-blue-800 p-4 rounded-lg"><p class="font-bold">AI-powered insights are currently in development.</p><p>This feature will provide automated data interpretation, trend analysis, and actionable recommendations.</p></div>
+                 <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200"><h3 class="text-lg font-bold text-gray-700 mb-4">Data Insights (Preview)</h3><div class="space-y-4"><div class="p-4 bg-gray-50 rounded-lg"><h4 class="font-semibold text-gray-800">Key Findings:</h4><ul class="list-disc list-inside mt-2 text-sm text-gray-600"><li>Dataset contains 20 records across 6 variables.</li><li>4 numeric columns detected for quantitative analysis (ID, Age, Salary).</li><li>Recommended visualization: pie chart for Department distribution or scatter plot for Age vs Salary.</li><li>Salary shows values ranging from $30,701 to $91,000.</li></ul></div><div class="p-4 bg-green-50 rounded-lg"><h4 class="font-semibold text-green-800">Recommendations:</h4><ul class="list-disc list-inside mt-2 text-sm text-green-700"><li>Consider exploring correlations between numeric variables like Age and Salary.</li><li>Look for outliers that might indicate data quality issues or unique cases.</li><li>Try different chart types to reveal hidden patterns in the data.</li><li>Export insightful charts for reporting and presentations.</li></ul></div></div></div>
+            </div>
+
+        </main>
+    </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Mock Data ---
+        const dataset = [
+            { ID: 1, Name: 'Person_1', Age: 34, Department: 'HR', Salary: 51557, 'Joining Date': '2020-01-01' },
+            { ID: 2, Name: 'Person_2', Age: 40, Department: 'Sales', Salary: 50977, 'Joining Date': '2020-03-31' },
+            { ID: 3, Name: 'Person_3', Age: 25, Department: 'Marketing', Salary: 85520, 'Joining Date': '2020-06-29' },
+            { ID: 4, Name: 'Person_4', Age: 32, Department: 'Sales', Salary: 38260, 'Joining Date': '2020-09-27' },
+            { ID: 5, Name: 'Person_5', Age: 23, Department: 'Marketing', Salary: 30701, 'Joining Date': '2020-12-26' },
+            { ID: 6, Name: 'Person_6', Age: 26, Department: 'Finance', Salary: 69107, 'Joining Date': '2021-03-26' },
+            { ID: 7, Name: 'Person_7', Age: 50, Department: 'IT', Salary: 36380, 'Joining Date': '2021-06-24' },
+            { ID: 8, Name: 'Person_8', Age: 26, Department: 'Marketing', Salary: 80257, 'Joining Date': '2021-09-22' },
+            { ID: 9, Name: 'Person_9', Age: 32, Department: 'Marketing', Salary: 64696, 'Joining Date': '2021-12-21' },
+            { ID: 10, Name: 'Person_10', Age: 21, Department: 'HR', Salary: 64192, 'Joining Date': '2022-03-21' },
+            { ID: 11, Name: 'Person_11', Age: 29, Department: 'IT', Salary: 72000, 'Joining Date': '2022-04-15' },
+            { ID: 12, Name: 'Person_12', Age: 45, Department: 'Finance', Salary: 91000, 'Joining Date': '2022-05-20' },
+            { ID: 13, Name: 'Person_13', Age: 38, Department: 'Sales', Salary: 70500, 'Joining Date': '2022-06-30' },
+            { ID: 14, Name: 'Person_14', Age: 22, Department: 'HR', Salary: 88000, 'Joining Date': '2022-07-11' },
+            { ID: 15, Name: 'Person_15', Age: 31, Department: 'Marketing', Salary: 74000, 'Joining Date': '2022-08-19' },
+            { ID: 16, Name: 'Person_16', Age: 41, Department: 'IT', Salary: 49000, 'Joining Date': '2022-09-01' },
+            { ID: 17, Name: 'Person_17', Age: 27, Department: 'Sales', Salary: 47500, 'Joining Date': '2022-10-25' },
+            { ID: 18, Name: 'Person_18', Age: 35, Department: 'Finance', Salary: 32000, 'Joining Date': '2022-11-18' },
+            { ID: 19, Name: 'Person_19', Age: 24, Department: 'HR', Salary: 60000, 'Joining Date': '2022-12-05' },
+            { ID: 20, Name: 'Person_20', Age: 48, Department: 'IT', Salary: 62000, 'Joining Date': '2023-01-10' }
+        ];
+        const headers = Object.keys(dataset[0]);
+        const numericHeaders = headers.filter(h => typeof dataset[0][h] === 'number');
+        const categoricalHeaders = headers.filter(h => typeof dataset[0][h] === 'string');
+
+        // --- Global UI Elements ---
+        const tabs = document.querySelectorAll('#tabs button');
+        const allContent = document.querySelectorAll('.tab-content');
+        
+        // --- 2D Chart Elements ---
+        const xAxisSelect = document.getElementById('x-axis');
+        const yAxisSelect = document.getElementById('y-axis');
+        const chartTypeSelect = document.getElementById('chart-type');
+        const generateReportBtn = document.getElementById('generate-report-btn');
+        const saveAnalysisBtn = document.getElementById('save-analysis-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const exportDropdown = document.getElementById('export-dropdown');
+        const exportPngBtn = document.getElementById('export-png');
+        const exportPdfBtn = document.getElementById('export-pdf');
+        const ctx = document.getElementById('myChart').getContext('2d');
+        let myChart;
+        Chart.register(ChartDataLabels);
+
+        // --- 3D Visualization Elements ---
+        const threeDContainer = document.getElementById('three-d-container');
+        const bar3DBtn = document.getElementById('3d-bar-btn');
+        const scatter3DBtn = document.getElementById('3d-scatter-btn');
+        let scene, camera, renderer, controls, animationId;
+        let threeDInitialized = false;
+        let mouseMoveCounter = 0;
+        let is3DBar = true;
+
+        // --- General Functions ---
+        function populate2DDropdowns() {
+            headers.forEach(header => xAxisSelect.add(new Option(header, header)));
+            numericHeaders.forEach(header => yAxisSelect.add(new Option(header, header)));
+            xAxisSelect.value = 'ID';
+            yAxisSelect.value = 'Salary';
+        }
+
+        // --- 2D Charting Functions ---
+        function generateChart() {
+             const xField = xAxisSelect.value;
+            const yField = yAxisSelect.value;
+            const type = chartTypeSelect.value;
+            
+            let labels, data, totalSum = 0;
+            
+            if (categoricalHeaders.includes(xField)) {
+                const groupedData = dataset.reduce((acc, row) => {
+                    const group = row[xField];
+                    if (!acc[group]) acc[group] = { sum: 0, count: 0 };
+                    acc[group].sum += row[yField];
+                    acc[group].count++;
+                    return acc;
+                }, {});
+                
+                labels = Object.keys(groupedData);
+                data = labels.map(label => groupedData[label].sum / groupedData[label].count);
+            } else {
+                labels = dataset.map(row => row[xField]);
+                data = dataset.map(row => row[yField]);
+            }
+            
+            if (type === 'pie') {
+                totalSum = data.reduce((sum, val) => sum + val, 0);
+            }
+
+            const chartConfig = {
+                type: type === 'area' ? 'line' : type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: `${yField} by ${xField}`,
+                        data: data,
+                        backgroundColor: type === 'pie' 
+                            ? ['#8B5CF6', '#EC4899', '#3B82F6', '#10B981', '#F59E0B', '#F97316', '#EF4444', '#6366F1', '#D946EF']
+                            : 'rgba(139, 92, 246, 0.6)',
+                        borderColor: 'rgba(139, 92, 246, 1)',
+                        borderWidth: type === 'pie' ? 1 : 2,
+                        fill: type === 'area',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: type !== 'pie' },
+                        datalabels: {
+                            display: type === 'pie',
+                            formatter: (value, context) => {
+                                const percentage = (value / totalSum * 100).toFixed(2) + '%';
+                                return `${context.chart.data.labels[context.dataIndex]}\n${percentage}`;
+                            },
+                            color: '#fff',
+                            textStrokeColor: 'black',
+                            textStrokeWidth: 2,
+                            textAlign: 'center',
+                            font: { weight: 'bold' }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, display: type !== 'pie' },
+                        x: { display: type !== 'pie' }
+                    }
+                }
+            };
+            
+            if (type === 'scatter') {
+                chartConfig.data.datasets[0].data = dataset.map(row => ({ x: row[xField], y: row[yField] }));
+            }
+            
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, chartConfig);
+        }
+
+        // --- 3D Visualization Functions ---
+        function initThreeD() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+            
+            camera = new THREE.PerspectiveCamera(75, threeDContainer.clientWidth / threeDContainer.clientHeight, 0.1, 1000);
+            camera.position.set(20, 20, 20);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(threeDContainer.clientWidth, threeDContainer.clientHeight);
+            threeDContainer.appendChild(renderer.domElement);
+            
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+
+            const gridHelper = new THREE.GridHelper(40, 40);
+            scene.add(gridHelper);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(20, 30, 10);
+            scene.add(directionalLight);
+            
+            threeDContainer.addEventListener('mousemove', () => {
+                mouseMoveCounter++;
+                if (mouseMoveCounter > 200) { // Increased threshold for less sensitive toggle
+                    mouseMoveCounter = 0;
+                    is3DBar = !is3DBar;
+                    update3DChart();
+                }
+            });
+
+            animate3D();
+            threeDInitialized = true;
+        }
+        
+        function update3DChart() {
+            if (is3DBar) {
+                create3DBarChart();
+                bar3DBtn.classList.add('three-d-btn-active');
+                scatter3DBtn.classList.remove('three-d-btn-active');
+            } else {
+                create3DScatterPlot();
+                scatter3DBtn.classList.add('three-d-btn-active');
+                bar3DBtn.classList.remove('three-d-btn-active');
+            }
+        }
+
+        function clearScene() {
+            for (let i = scene.children.length - 1; i >= 0; i--) {
+                const obj = scene.children[i];
+                if (obj.type === "Mesh" || obj.type === "Group") {
+                    scene.remove(obj);
+                }
+            }
+        }
+        
+        function getColorForValue(value, min, max) {
+            const ratio = (value - min) / (max - min);
+            const hue = ((1 - ratio) * 0 + ratio * 120) / 360; // 0 is red, 120 is green
+            return new THREE.Color().setHSL(hue, 0.8, 0.5);
+        }
+
+        function create3DBarChart() {
+            if (!threeDInitialized) initThreeD();
+            clearScene();
+            const salaries = dataset.map(d => d.Salary);
+            const minSalary = Math.min(...salaries);
+            const maxSalary = Math.max(...salaries);
+
+            dataset.forEach((d, i) => {
+                const height = (d.Salary / maxSalary) * 20;
+                const geometry = new THREE.BoxGeometry(1, height, 1);
+                const material = new THREE.MeshStandardMaterial({ color: getColorForValue(d.Salary, minSalary, maxSalary) });
+                const bar = new THREE.Mesh(geometry, material);
+                bar.position.set(i * 1.5 - (dataset.length * 0.75), height / 2, 0);
+                scene.add(bar);
+            });
+        }
+        
+        function create3DScatterPlot() {
+             if (!threeDInitialized) initThreeD();
+             clearScene();
+             const salaries = dataset.map(d => d.Salary);
+             const minSalary = Math.min(...salaries);
+             const maxSalary = Math.max(...salaries);
+             const ages = dataset.map(d=> d.Age);
+             const minAge = Math.min(...ages);
+
+             dataset.forEach(d => {
+                const geometry = new THREE.SphereGeometry(0.5, 32, 32);
+                const material = new THREE.MeshStandardMaterial({ color: getColorForValue(d.Salary, minSalary, maxSalary) });
+                const point = new THREE.Mesh(geometry, material);
+                point.position.set(
+                    (d.ID - 10) * 1.5,
+                    (d.Salary / maxSalary) * 20,
+                    (d.Age - minAge) - 10
+                );
+                scene.add(point);
+             });
+        }
+        
+        function animate3D() {
+            animationId = requestAnimationFrame(animate3D);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        function stopAnimate3D() {
+            if(animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+
+        // --- Event Listeners ---
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('tab-active'));
+                tab.classList.add('tab-active');
+                allContent.forEach(content => content.classList.add('hidden'));
+                
+                const activeContent = document.getElementById(`${tab.dataset.tab}-content`);
+                if (activeContent) {
+                    activeContent.classList.remove('hidden');
+                    activeContent.classList.add('animated-fade-in');
+                }
+
+                if(tab.dataset.tab === '3d') {
+                    if (!threeDInitialized) {
+                        initThreeD();
+                        update3DChart();
+                    } else if (!animationId) { // Only restart animation if it's stopped
+                        animate3D();
+                    }
+                } else {
+                    if (threeDInitialized) stopAnimate3D();
+                }
+            });
+        });
+
+        // 2D Chart Listeners
+        xAxisSelect.addEventListener('change', generateChart);
+        yAxisSelect.addEventListener('change', generateChart);
+        chartTypeSelect.addEventListener('change', generateChart);
+        exportBtn.addEventListener('click', () => exportDropdown.classList.toggle('hidden'));
+        exportPngBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const link = document.createElement('a');
+            link.href = myChart.toBase64Image();
+            link.download = `chart-${xAxisSelect.value}-vs-${yAxisSelect.value}.png`;
+            link.click();
+            exportDropdown.classList.add('hidden');
+        });
+        exportPdfBtn.addEventListener('click', (e) => {
+             e.preventDefault();
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text(`Chart: ${yAxisSelect.value} by ${xAxisSelect.value}`, 10, 10);
+            doc.addImage(myChart.toBase64Image(), 'PNG', 10, 20, 180, 100);
+            doc.save(`chart-${xAxisSelect.value}-vs-${yAxisSelect.value}.pdf`);
+            exportDropdown.classList.add('hidden');
+        });
+        saveAnalysisBtn.addEventListener('click', () => {
+             const analysisConfig = { xAxis: xAxisSelect.value, yAxis: yAxisSelect.value, chartType: chartTypeSelect.value, date: new Date().toISOString() };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(analysisConfig, null, 2));
+            const link = document.createElement('a');
+            link.href = dataStr;
+            link.download = "analysis_config.json";
+            link.click();
+        });
+        generateReportBtn.addEventListener('click', () => {
+            const reportWindow = window.open('', '_blank');
+            const chartImage = myChart.toBase64Image();
+            const datasetInfoHtml = document.getElementById('dataset-info-section').innerHTML;
+            const dataPreviewHtml = document.getElementById('data-preview-section').innerHTML;
+            reportWindow.document.write(`<html><head><title>Analysis Report</title><script src="https://cdn.tailwindcss.com"><\/script><style> body { font-family: 'Inter', sans-serif; padding: 2rem; } </style></head><body class="bg-gray-100"><h1 class="text-3xl font-bold mb-6">Data Analysis Report</h1><div class="space-y-8"><div class="bg-white p-6 rounded-lg shadow">${datasetInfoHtml}</div><div class="bg-white p-6 rounded-lg shadow">${dataPreviewHtml}</div><div class="bg-white p-6 rounded-lg shadow"><h3 class="text-lg font-bold text-gray-700 mb-4">Generated Chart</h3><img src="${chartImage}" alt="Generated Chart" /></div></div></body></html>`);
+            reportWindow.document.close();
+        });
+
+        // 3D Chart Listeners
+        bar3DBtn.addEventListener('click', () => { is3DBar = true; update3DChart(); });
+        scatter3DBtn.addEventListener('click', () => { is3DBar = false; update3DChart(); });
+
+
+        // --- Initial Setup ---
+        populate2DDropdowns();
+        generateChart();
+    });
+</script>
+
+</body>
+</html>
+
